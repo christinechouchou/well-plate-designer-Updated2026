@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Plate / Chip Designer</title>
+<title>Plate designer</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231f2430'/><circle cx='21' cy='21' r='8' fill='%23f6c99a'/><circle cx='43' cy='21' r='8' fill='%237db8e8'/><circle cx='21' cy='43' r='8' fill='%238fce7a'/><circle cx='43' cy='43' r='8' fill='%23e35d5d'/></svg>">
 <style>
   :root {
@@ -21,7 +21,25 @@
     padding: 20px;
     background: var(--bg);
   }
-  h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px 0; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0; }
+  .app-head { position: relative; }
+  .save-status { font-size: 11px; color: var(--muted); }
+  .tb-sep { width: 1px; background: var(--line); margin: 2px 4px; }
+  .hist-panel {
+    position: absolute; right: 0; top: 100%; margin-top: 6px; width: 360px; max-height: 420px; overflow: auto;
+    background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    padding: 10px 12px; z-index: 40;
+  }
+  .hist-panel[hidden] { display: none; }
+  .hist-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .hist-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+  .hist-item { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 6px; cursor: pointer; border: 1px solid transparent; }
+  .hist-item:hover { background: #f5f6f8; border-color: var(--line); }
+  .hist-main { flex: 1; min-width: 0; }
+  .hist-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hist-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .app-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .app-head-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .subtitle { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
 
   .format-select {
@@ -32,11 +50,11 @@
     background: #fff;
     color: var(--ink);
     cursor: pointer;
-    margin-bottom: 16px;
+    margin: 0;
   }
   .format-select:focus { outline: none; border-color: var(--ink); }
 
-  .layout { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  .layout { display: flex; gap: 28px; align-items: flex-start; flex-wrap: nowrap; }
   .plate-panel { display: flex; flex-direction: column; gap: 10px; }
   .plate-name {
     font-size: 14px; font-weight: 600; border: none; border-bottom: 1px dashed var(--line);
@@ -44,23 +62,24 @@
   }
   .plate-name:focus { outline: none; border-bottom-color: var(--ink); }
 
-  .experiment-meta { display: flex; align-items: center; gap: 8px; }
-  .meta-label {
-    font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px;
+  /* Experiment info tables (cell line / samples / actions) */
+  .exp-tables { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 980px; }
+  .exp-block { display: flex; align-items: flex-start; gap: 6px; }
+  .exp-table { border-collapse: collapse; table-layout: fixed; flex: 1; background: #fff; }
+  .exp-block > .exp-table { width: 100%; flex: none; }
+  .exp-table th, .exp-table td { border: 1px solid var(--ink); padding: 0; vertical-align: top; }
+  .exp-table th {
+    font-size: 13px; font-weight: 600; text-align: left; padding: 5px 8px; background: #f4f5f8; color: var(--ink);
   }
-  .meta-date {
-    font-size: 12.5px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink);
+  .exp-table textarea {
+    display: block; width: 100%; box-sizing: border-box; border: none; background: transparent; resize: none;
+    overflow: hidden; font-family: inherit; font-size: 12.5px; line-height: 1.35; padding: 6px 8px;
+    color: var(--ink); min-height: 30px; margin: 0;
   }
-  .meta-text {
-    font-size: 12.5px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink);
-    width: 220px;
-  }
-  .meta-description {
-    width: 100%; max-width: 560px; font-size: 12.5px; padding: 8px 10px;
-    border: 1px solid var(--line); border-radius: 6px; resize: vertical;
-    font-family: inherit; color: var(--ink); line-height: 1.4;
-  }
-  .meta-description:focus { outline: none; border-color: var(--ink); }
+  .exp-table textarea:focus { outline: none; background: #f5f7ff; }
+  .exp-side { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; }
+  .exp-add { font-size: 11.5px; padding: 2px 8px; align-self: flex-start; margin-left: 0; }
+  .exp-btnrow { display: flex; gap: 6px; }
 
   .grid-wrap {
     border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px 16px 16px;
@@ -71,16 +90,18 @@
   table.plate th { font-size: 11px; font-weight: 600; color: var(--muted); padding: 3px 4px; text-align: center; }
   table.plate th.rowhead { text-align: right; padding-right: 8px; }
   .well {
-    width: 30px; height: 30px; border-radius: 50%; border: 1.4px solid var(--well-border);
+    width: 32px; height: 32px; border-radius: 50%; border: 1.4px solid var(--well-border);
     background: var(--well-empty); cursor: pointer; display: block; margin: auto;
     position: relative; transition: transform 0.05s ease;
   }
   .well:hover { transform: scale(1.12); box-shadow: 0 0 0 2px rgba(0,0,0,0.08); }
-  .well-cell { padding: 2px; }
-  .well-label {
-    position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
-    font-size: 8px; color: var(--muted); white-space: nowrap; pointer-events: none;
-    max-width: 46px; overflow: hidden; text-overflow: ellipsis;
+  .well-cell { padding: 3px; }
+  .well.sel { box-shadow: 0 0 0 3px #3b6cf6; }
+  table.plate { user-select: none; -webkit-user-select: none; }
+  .in-well-text {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    text-align: center; font-weight: 600; line-height: 1.05; white-space: pre;
+    pointer-events: none; overflow: hidden; border-radius: 50%;
   }
 
   .chip-slide {
@@ -105,11 +126,6 @@
     background: var(--well-empty); cursor: pointer; position: relative; transition: transform 0.05s ease;
   }
   .chip-port:hover { transform: scale(1.15); box-shadow: 0 0 0 2px rgba(0,0,0,0.08); }
-  .chip-port-label {
-    position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
-    font-size: 7px; color: var(--muted); white-space: nowrap; pointer-events: none;
-    max-width: 40px; overflow: hidden; text-overflow: ellipsis;
-  }
 
   .side-panel { width: 300px; display: flex; flex-direction: column; gap: 18px; }
   .card { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; }
@@ -117,6 +133,34 @@
     font-size: 12.5px; font-weight: 600; margin: 0 0 10px 0;
     text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted);
   }
+  .side-cards { display: flex; flex-direction: column; gap: 12px; flex: none; width: 296px; }
+  .side-cards .card { background: #fff; width: 100%; box-sizing: border-box; }
+  .side-cards .add-condition-inline { flex-wrap: wrap; margin-left: 0; }
+  .side-cards .add-condition-inline input[type="text"] { width: 110px; min-width: 0; }
+  .plate-row { grid-column: 1; display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+  .analysis-card { margin-top: 16px; }
+  /* workspace: tables + plate on the left, action table in its own column on the right */
+  .workspace { display: grid; grid-template-columns: max-content minmax(300px, 1fr); padding-right: 28px; column-gap: 40px; row-gap: 10px; align-items: start; }
+  .workspace > .plate-name { grid-column: 1; grid-row: 1; }
+  #expTables { display: contents; }
+  #expTables .exp-block:nth-child(1) { grid-column: 1; grid-row: 2; width: 0; min-width: 100%; }
+  #expTables .exp-block:nth-child(2) { grid-column: 1; grid-row: 3; width: 0; min-width: 100%; }
+  #expTables .exp-block:nth-child(3) { grid-column: 2; grid-row: 2 / span 3; min-width: 0; }
+  .workspace > .plate-row { grid-row: 4; }
+  .legend-card .legend-chip-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+  .legend-card .legend-chip-row .hint { grid-column: 1 / -1; }
+  .legend-card .legend-item { min-width: 0; gap: 4px; padding: 4px 6px 4px 4px; }
+  .legend-card .legend-item input[type="text"] { min-width: 0; width: 100%; flex: 1; font-size: 12.5px; }
+  .legend-card .legend-body { flex-direction: column; align-items: stretch; gap: 10px; }
+  .legend-card .add-condition-inline { margin-left: 0; }
+  @media (max-width: 1240px) {
+    .workspace { grid-template-columns: minmax(0, 1fr); }
+    .workspace > .plate-name, .workspace > .plate-row, #expTables .exp-block:nth-child(n) { grid-column: 1; grid-row: auto; width: auto; min-width: 0; }
+  }
+  #analysisTables { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 18px 44px; max-width: none; padding-right: 30px; }
+  #analysisTables .exp-block { flex: 1 1 380px; min-width: 0; }
+  #analysisTables .exp-block:first-child { flex: 1.4 1 420px; }
+  .legend-body { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
   .legend-item {
     display: flex; align-items: center; gap: 6px; padding: 5px 8px 5px 5px;
     border-radius: 20px; cursor: default; border: 1.5px solid var(--line);
@@ -135,6 +179,8 @@
     border-radius: 3px; padding: 1px 5px; flex: none; visibility: hidden; white-space: nowrap;
   }
   .legend-item.active .legend-select-tag { visibility: visible; }
+  .legend-card .legend-item { position: relative; }
+  .legend-card .legend-select-tag { position: absolute; top: -7px; left: 4px; padding: 0 4px; line-height: 12px; }
   .legend-item input[type="text"] {
     border: none; background: transparent; font-size: 13px; color: var(--ink);
     flex: none; min-width: 0; padding: 2px 0;
@@ -176,20 +222,6 @@
 
   .hint { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
 
-  .bulk-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
-  .bulk-row label { font-size: 11.5px; color: var(--muted); flex: none; }
-  .bulk-row select {
-    font-size: 12.5px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--ink);
-  }
-  .bulk-row input[type="text"] {
-    flex: 1; font-size: 12.5px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 4px; min-width: 100px;
-  }
-  #bulkApplyBtn {
-    width: 100%; margin-top: 4px; font-size: 12.5px; padding: 7px 10px;
-    border: 1px solid var(--ink); border-radius: 4px; background: var(--ink); color: #fff; cursor: pointer;
-  }
-  #bulkApplyBtn:hover { opacity: 0.85; }
-
   .color-popover {
     position: absolute;
     z-index: 50;
@@ -219,45 +251,17 @@
   .color-popover-custom:hover { color: var(--ink); border-color: var(--ink); }
   .color-popover-hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
-  .group-header-cell {
-    font-size: 11px;
-    font-weight: 700;
-    text-align: center;
-    padding: 2px 3px 5px 3px;
-    white-space: nowrap;
+  /* Per-column / per-row label boxes (type directly) */
+  td.lbl-box { padding: 0 3px; background: transparent; vertical-align: middle; }
+  td.lbl-box textarea {
+    display: block; box-sizing: border-box; width: 100%; border: none; border-bottom: 1.5px solid var(--ink); background: transparent;
+    resize: none; overflow: hidden; text-align: center; outline: none; color: var(--ink);
+    font-family: Helvetica, Arial, sans-serif; font-weight: 700; line-height: 1.15; margin: 0;
   }
-  .group-row-header-cell {
-    font-size: 11px;
-    font-weight: 700;
-    text-align: center;
-    padding: 2px 4px;
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-  }
-  .group-list-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 2px;
-    border-bottom: 1px solid #f0f1f4;
-  }
-  .group-list-item:last-child { border-bottom: none; }
-  .group-list-item .group-range {
-    font-size: 11px;
-    color: var(--muted);
-    flex: none;
-    width: 52px;
-  }
-  .group-list-item input[type="text"] {
-    flex: 1; font-size: 12.5px; padding: 3px 5px; border: 1px solid var(--line); border-radius: 4px; min-width: 0;
-  }
-  .group-section-title {
-    font-size: 11px; font-weight: 600; color: var(--muted); margin: 10px 0 6px 0; text-transform: uppercase; letter-spacing: 0.03em;
-  }
-  .group-section-title:first-child { margin-top: 0; }
+  td.lbl-box textarea:focus { background: #f5f7ff; }
 
-  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-  .toolbar button { font-size: 12.5px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; color: var(--ink); }
+  .toolbar { display: flex; gap: 6px; flex-wrap: nowrap; margin-left: auto; }
+  .toolbar button { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; color: var(--ink); }
   .toolbar button:hover { background: #f5f6f8; }
   .toolbar button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
   .toolbar button.primary:hover { opacity: 0.85; }
@@ -265,72 +269,61 @@
   .id-input-row { display: flex; gap: 6px; align-items: center; }
   .id-input-row input { flex: 1; font-size: 12.5px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 4px; }
 
-  @media print { .side-panel, .toolbar, .format-select, label[for="formatSelect"] { display: none; } body { padding: 0; } }
+    .clr-btn { width: 18px; height: 18px; line-height: 16px; padding: 0; border: 1px solid #d5d8e0; border-radius: 50%; background: #fff; color: #9aa0ad; font-size: 13px; cursor: pointer; }
+  .clr-btn:hover { color: #fff; background: #d64545; border-color: #d64545; }
+  td.clr-cell { text-align: center; padding: 0 0 0 4px; }
+  @media print { .clr-btn, .clr-cell, .exp-btnrow, .exp-rowdel { display: none; } .app-head, .side-cards .well-card, .analysis-card, .format-select, label[for="formatSelect"] { display: none; } body { padding: 0; } }
 </style>
 </head>
 <body>
 
-<h1>Plate / Chip Designer</h1>
-<div class="subtitle" id="formatSubtitle">Select a plate or chip format, then assign conditions to wells.</div>
-
-<label for="formatSelect" style="font-size:12.5px; font-weight:600; color:var(--muted); margin-right:6px;">Plate / slide format:</label>
-<select class="format-select" id="formatSelect"></select>
-
-<div class="toolbar">
-  <button id="clearAllBtn">Clear all wells</button>
-  <button id="printBtn">Print / Save as PDF</button>
-  <button class="primary" id="exportPngBtn">Export as PNG</button>
-  <button id="exportCsvBtn">Export as CSV</button>
-  <button id="exportLegendPngBtn">Export legend as PNG</button>
-</div>
-
-<div class="legend-bar" id="legendBar">
-  <span class="legend-bar-title">Legend:</span>
-  <div id="legendList" class="legend-chip-row"></div>
-  <div class="add-condition-inline">
-    <div class="legend-swatch" id="newColorSwatch" style="background:#f7c9a0" title="Click to pick a color"></div>
-    <input type="text" id="newLabel" placeholder="New condition...">
-    <button class="small-btn" id="addConditionBtn">Add</button>
+<header class="app-head">
+  <div class="app-head-left">
+    <h1>Plate designer</h1>
+    <select class="format-select" id="formatSelect" aria-label="Plate / slide format"></select>
+    <span class="save-status" id="saveStatus"></span>
   </div>
-</div>
+  <div class="toolbar">
+    <button id="newBtn" title="New experiment (opens in a new tab)" aria-label="New experiment"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 12v6M9 15h6"/></svg></button>
+    <button id="openFileBtn" title="Open a saved experiment file (.json)" aria-label="Open experiment file"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H3z"/><path d="M3 10h19l-2 8a2 2 0 0 1-2 1.5H5a2 2 0 0 1-2-2z"/></svg></button>
+    <button id="saveFileBtn" title="Save this experiment as a file (.json)" aria-label="Save experiment file"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v6h8V3M7 21v-7h10v7"/></svg></button>
+    <button id="historyBtn" title="History of earlier experiments (this browser)" aria-label="History"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+    <span class="tb-sep"></span>
+    <button id="clearAllBtn" title="Clear all labels (colors, well text, row/column labels and legend)" aria-label="Clear all labels"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg></button>
+    <button id="printBtn" title="Print / Save as PDF" aria-label="Print / Save as PDF"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg></button>
+    <button class="primary" id="exportPngBtn" title="Export plate as PNG" aria-label="Export plate as PNG"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/></svg></button>
+    <button id="exportCsvBtn" title="Export experiment tables as CSV" aria-label="Export experiment tables as CSV"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg></button>
+    <button id="exportLegendPngBtn" title="Export legend as PNG" aria-label="Export legend as PNG"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12l-8 8-9-9V4h7z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg></button>
+  </div>
+  <div class="hist-panel" id="historyPanel" hidden></div>
+  <input type="file" id="openFileInput" accept=".json,application/json" style="display:none">
+</header>
 
-<div class="layout">
-  <div class="plate-panel">
-    <input class="plate-name" id="plateName" type="text" value="Untitled layout">
-    <div class="experiment-meta">
-      <label class="meta-label">Date:
-        <input type="date" id="experimentDate" class="meta-date">
-      </label>
-    </div>
-    <div class="experiment-meta">
-      <label class="meta-label">Cell line:
-        <input type="text" id="experimentCellLine" class="meta-text" placeholder="e.g. HeLa, iPSC-derived neurons">
-      </label>
-    </div>
-    <textarea id="experimentDescription" class="meta-description" rows="3" placeholder="Description / aim / notes for this experiment..."></textarea>
+<div class="workspace">
+  <input class="plate-name" id="plateName" type="text" value="Untitled layout">
+  <div class="exp-tables" id="expTables"></div>
+  <div class="plate-row">
     <div class="grid-wrap">
       <div id="plateContainer"></div>
     </div>
-    <div class="hint" id="formatHint"></div>
-  </div>
-
-  <div class="side-panel">
-    <div class="card" id="groupCard">
-      <h2>Column &amp; Row Headers</h2>
-      <div id="groupPanel"></div>
+    <div class="side-cards" id="sideCards">
+    <div class="card legend-card" id="legendBar">
+      <h2>Legend</h2>
+      <div class="legend-body">
+        <div id="legendList" class="legend-chip-row"></div>
+        <div class="add-condition-inline">
+          <div class="legend-swatch" id="newColorSwatch" style="background:#f7c9a0" title="Click to pick a color"></div>
+          <input type="text" id="newLabel" placeholder="New condition...">
+          <button class="small-btn" id="addConditionBtn">Add</button>
+        </div>
+      </div>
     </div>
-
-    <div class="card" id="bulkCard">
-      <h2>Bulk Assign</h2>
-      <div id="bulkPanel"></div>
-    </div>
-
-    <div class="card">
+    <div class="card well-card">
       <h2>Well / Port Info</h2>
-      <div id="wellInfoBox" class="hint">Click a well or port to see/edit its details here.</div>
+      <div id="wellInfoBox" class="hint">Click a well, or drag across the plate (e.g. B2 to D5) to select several wells, then type their text here.</div>
       <div id="wellEditArea" style="display:none; margin-top:8px;">
         <div class="id-input-row">
-          <input type="text" id="wellIdInput" placeholder="Custom ID / sample name">
+          <input type="text" id="wellIdInput" placeholder="Text shown inside the selected well(s) (Enter to save)">
         </div>
         <div style="margin-top:8px; display:flex; gap:6px;">
           <button class="small-btn" id="saveWellIdBtn">Save label</button>
@@ -338,28 +331,27 @@
         </div>
       </div>
     </div>
+    </div>
   </div>
+</div>
+<div class="hint" id="formatHint" style="margin-top:10px;"></div>
+
+<div class="card analysis-card">
+  <h2>Image analysis</h2>
+  <div class="exp-tables" id="analysisTables"></div>
+  <div style="margin-top:12px;"><button class="small-btn" id="exportAnalysisCsvBtn">Export image analysis as CSV</button></div>
 </div>
 
 <script>
-let conditions = [
-  { id: 'c1', label: 'E3ch (0122)', color: '#f6c99a' },
-  { id: 'c2', label: 'E4 (0430)',   color: '#f0a53c' },
-  { id: 'c3', label: 'CD-AP351',    color: '#eef0a0' },
-  { id: 'c4', label: 'LDL',         color: '#bfe3f0' },
-  { id: 'c5', label: 'neg',         color: '#c9c9c9' },
-];
-let nextConditionNum = 6;
+let conditions = [];   // legend starts empty; add your own conditions
+let nextConditionNum = 1;
 let activeConditionId = null;
-let selectedWell = null;
+let selectedWells = [];   // ids of the currently selected wells/ports
+let dragStart = null, dragCur = null;
 
-/* Column/row group headers (like merged spanning labels above columns or beside rows), grid-type formats only.
-   Stored per-format since different formats have different row/col ranges. */
-let columnGroupsStore = {}; // { [formatKey]: [{ id, start, end, label, color }] }
-let rowGroupsStore = {};    // { [formatKey]: [{ id, start, end, label, color }] }  start/end are row indices into that format's rows array
-let nextGroupId = 1;
-function currentColumnGroups() { return columnGroupsStore[currentFormat] || []; }
-function currentRowGroups() { return rowGroupsStore[currentFormat] || []; }
+/* Per-column / per-row label boxes (grid formats). Text typed directly above columns / beside rows. */
+let colLabelStore = {}; // { [formatKey]: { [colNumber]: text } }
+let rowLabelStore = {}; // { [formatKey]: { [rowLetter]: text } }
 
 /* ---------- Quick-pick color palette + popover ---------- */
 const PRESET_COLORS = [
@@ -445,11 +437,12 @@ function buildXonaWellIds() {
   return ids;
 }
 
-function makeGridFormat(key, name, rows, cols, subtitle) {
+function makeGridFormat(key, name, rows, cols, subtitle, labelCols, labelRows) {
   return {
     key, name, type: 'grid', rows, cols,
+    labelCols: labelCols || cols, labelRows: labelRows || rows,
     subtitle: subtitle,
-    hint: 'Tip: click a colored circle in the legend to select that condition for painting (it will say "painting"), then click wells to fill them. Click the well again to clear it. Double-click a well to type a custom ID without changing its color. Double-click a legend circle to change its color.',
+    hint: 'Tip: click a colored circle in the legend to select that condition for painting (it will say "painting"), then click wells to fill them. Click the well again to clear it. Type directly in the boxes above the columns or beside the rows to label a whole column or row. Drag across the plate to select several wells (e.g. B2 to D5) and type their text in the Well / Port Info box. Double-click a legend circle to change its color.',
     wellIds: buildGridWellIds(rows, cols),
   };
 }
@@ -457,30 +450,23 @@ function makeGridFormat(key, name, rows, cols, subtitle) {
 const FORMATS = {
   greiner96: makeGridFormat(
     'greiner96', 'Greiner 96-well plate', ROWS96, COLS96,
-    'Greiner glass-bottom 96-well plate — click a condition, then click wells to paint. Double-click a well for a custom ID.'
-  ),
-  ibidi12plate: makeGridFormat(
-    'ibidi12plate', 'ibidi 12-well plate', ['A','B','C'], [1,2,3,4],
-    'ibidi 12-well plate (3 rows × 4 columns) — click a condition, then click wells to paint. Double-click a well for a custom ID.'
+    'Greiner glass-bottom 96-well plate — click a condition, then click wells to paint. Double-click a well for a custom ID.',
+    [2,3,4,5,6,7,8,9,10,11], ['B','C','D','E','F','G']
   ),
   ibidi12slide: makeGridFormat(
     'ibidi12slide', 'ibidi 12-well slide', ['A','B','C'], [1,2,3,4],
-    'ibidi 12-well slide (3 rows × 4 columns, same layout as the 12-well plate) — click a condition, then click wells to paint. Double-click a well for a custom ID.'
-  ),
-  ibidi6plate: makeGridFormat(
-    'ibidi6plate', 'ibidi 6-well plate', ['A','B'], [1,2,3],
-    'ibidi 6-well plate (2 rows × 3 columns) — click a condition, then click wells to paint. Double-click a well for a custom ID.'
+    'ibidi 12-well slide (3 rows × 4 columns) — click a condition, then click wells to paint. Double-click a well for a custom ID.'
   ),
   ibidi6slide: makeGridFormat(
     'ibidi6slide', 'ibidi 6-well slide', ['A','B'], [1,2,3],
-    'ibidi 6-well slide (2 rows × 3 columns, same layout as the 6-well plate) — click a condition, then click wells to paint. Double-click a well for a custom ID.'
+    'ibidi 6-well slide (2 rows × 3 columns) — click a condition, then click wells to paint. Double-click a well for a custom ID.'
   ),
   xonachipX4: {
     key: 'xonachipX4',
     name: 'XonaChip X4',
     type: 'xona',
     subtitle: 'XonaChip X4 — 4 culture units side by side on one slide, each with a Left and Right compartment (150/450 µm microgroove barrier) and top/bottom loading ports.',
-    hint: 'Each of the 4 units has a Left and Right compartment separated by microgrooves, each with a top and bottom loading port (4 ports per unit, 16 total). Click a colored circle in the legend to select a condition for painting, then click a port to paint it. Double-click a port for a custom ID (e.g. a specific probe or replicate).',
+    hint: 'Each of the 4 units has a Left and Right compartment separated by microgrooves, each with a top and bottom loading port (4 ports per unit, 16 total). Click a colored circle in the legend to select a condition for painting, then click a port to paint it. Double-click a port to type text that appears inside it (e.g. a probe or replicate name).',
     wellIds: buildXonaWellIds(),
   },
 };
@@ -491,7 +477,7 @@ let wellDataStore = {};
 Object.values(FORMATS).forEach(fmt => {
   wellDataStore[fmt.key] = {};
   fmt.wellIds.forEach(id => { wellDataStore[fmt.key][id] = { conditionId: null, customLabel: '' }; });
-  if (fmt.type === 'grid') { columnGroupsStore[fmt.key] = []; rowGroupsStore[fmt.key] = []; }
+  if (fmt.type === 'grid') { colLabelStore[fmt.key] = {}; rowLabelStore[fmt.key] = {}; }
 });
 
 function currentWellData() { return wellDataStore[currentFormat]; }
@@ -501,14 +487,11 @@ function switchFormat(key) {
   const fmt = FORMATS[key];
   if (!fmt) return;
   currentFormat = key;
-  selectedWell = null;
+  selectedWells = [];
   document.getElementById('wellEditArea').style.display = 'none';
-  document.getElementById('wellInfoBox').textContent = 'Click a well or port to see/edit its details here.';
-  document.getElementById('formatSubtitle').textContent = fmt.subtitle;
+  document.getElementById('wellInfoBox').textContent = 'Click a well, or drag across the plate (e.g. B2 to D5) to select several wells, then type their text here.';
   document.getElementById('formatHint').textContent = fmt.hint;
   renderPlate();
-  renderBulkPanel();
-  renderGroupPanel();
 }
 
 function renderFormatSelect() {
@@ -527,6 +510,12 @@ function renderFormatSelect() {
 function renderLegend() {
   const legendList = document.getElementById('legendList');
   legendList.innerHTML = '';
+  if (!conditions.length) {
+    const empty = document.createElement('span');
+    empty.className = 'hint';
+    empty.textContent = 'No conditions yet \u2013 name one, pick a color, then click Add.';
+    legendList.appendChild(empty);
+  }
   conditions.forEach(cond => {
     const row = document.createElement('div');
     row.className = 'legend-item' + (activeConditionId === cond.id ? ' active' : '');
@@ -560,7 +549,7 @@ function renderLegend() {
     textInput.type = 'text';
     textInput.value = cond.label;
     textInput.size = Math.max(4, cond.label.length);
-    textInput.title = 'Click to rename this condition';
+    textInput.title = cond.label + '  (click to rename)';
     textInput.addEventListener('input', (e) => {
       cond.label = e.target.value;
       textInput.size = Math.max(4, e.target.value.length);
@@ -588,338 +577,131 @@ function renderLegend() {
   });
 }
 
-/* ---------- Column & Row group headers (Greiner plate only) ---------- */
-function colGroupAtStart(colNum) { return currentColumnGroups().find(g => g.start === colNum); }
-function colGroupCovering(colNum) { return currentColumnGroups().find(g => g.start <= colNum && colNum <= g.end); }
-function rowGroupAtStart(rowIdx) { return currentRowGroups().find(g => g.start === rowIdx); }
-function rowGroupCovering(rowIdx) { return currentRowGroups().find(g => g.start <= rowIdx && rowIdx <= g.end); }
-
-function renderGroupPanel() {
-  const panel = document.getElementById('groupPanel');
-  const groupCard = document.getElementById('groupCard');
-  panel.innerHTML = '';
-
-  const fmt = FORMATS[currentFormat];
-  if (fmt.type !== 'grid') {
-    groupCard.style.display = 'none';
-    return;
+/* ---------- Text fitting for label boxes (shared by screen + PNG export) ---------- */
+let _measureCtx = null;
+function measureTextWidth(text, size, weight) {
+  if (!_measureCtx) { try { _measureCtx = document.createElement('canvas').getContext('2d'); } catch (e) { _measureCtx = null; } }
+  if (_measureCtx) { _measureCtx.font = weight + ' ' + size + 'px Helvetica, Arial, sans-serif'; return _measureCtx.measureText(text).width; }
+  return text.length * size * 0.58; // fallback estimate
+}
+function wrapIntoLines(text, size, weight, maxW) {
+  const lines = [];
+  text.split('\n').forEach(par => {
+    const words = par.split(/\s+/).filter(Boolean);
+    if (!words.length) { lines.push(''); return; }
+    let cur = '';
+    words.forEach(w => {
+      const test = cur ? cur + ' ' + w : w;
+      if (!cur || measureTextWidth(test, size, weight) <= maxW) cur = test;
+      else { lines.push(cur); cur = w; }
+    });
+    lines.push(cur);
+  });
+  while (lines.length && lines[lines.length - 1] === '') lines.pop();
+  return lines;
+}
+// Largest font size (maxSize..minSize) at which the wrapped text fits in w x h.
+function fitBoxText(text, w, h, weight, maxSize, minSize) {
+  weight = weight || 700; maxSize = maxSize || 13; minSize = minSize || 6;
+  if (!text || !text.trim()) return { size: maxSize, lines: [] };
+  let lines = [];
+  for (let size = maxSize; size >= minSize; size -= 0.5) {
+    lines = wrapIntoLines(text, size, weight, w);
+    const fits = lines.length * size * 1.15 <= h && lines.every(l => measureTextWidth(l, size, weight) <= w);
+    if (fits) return { size, lines };
   }
-  groupCard.style.display = 'block';
-  const rows = fmt.rows, cols = fmt.cols;
-
-  // --- Column headers section ---
-  const colTitle = document.createElement('div');
-  colTitle.className = 'group-section-title';
-  colTitle.textContent = 'Column headers';
-  panel.appendChild(colTitle);
-
-  currentColumnGroups().slice().sort((a,b)=>a.start-b.start).forEach(g => {
-    panel.appendChild(buildGroupListItem(g, 'col'));
-  });
-
-  const addColRow = document.createElement('div');
-  addColRow.className = 'bulk-row';
-  const colStart = document.createElement('select');
-  cols.forEach(c => colStart.appendChild(new Option(c, c)));
-  const colEnd = document.createElement('select');
-  cols.forEach(c => colEnd.appendChild(new Option(c, c)));
-  const colLabelInput = document.createElement('input');
-  colLabelInput.type = 'text';
-  colLabelInput.placeholder = 'Label (e.g. ldl)';
-  const colAddBtn = document.createElement('button');
-  colAddBtn.className = 'small-btn';
-  colAddBtn.textContent = 'Add';
-  colAddBtn.addEventListener('click', () => {
-    const s = parseInt(colStart.value,10), e = parseInt(colEnd.value,10);
-    const label = colLabelInput.value.trim();
-    if (!label) return;
-    columnGroupsStore[currentFormat].push({ id: 'g'+(nextGroupId++), start: Math.min(s,e), end: Math.max(s,e), label, color: '#1f2430' });
-    colLabelInput.value = '';
-    renderGroupPanel();
-    renderPlate();
-  });
-  addColRow.appendChild(colStart);
-  const toLbl1 = document.createElement('label'); toLbl1.textContent = 'to'; addColRow.appendChild(toLbl1);
-  addColRow.appendChild(colEnd);
-  addColRow.appendChild(colLabelInput);
-  addColRow.appendChild(colAddBtn);
-  panel.appendChild(addColRow);
-
-  // --- Row headers section ---
-  const rowTitle = document.createElement('div');
-  rowTitle.className = 'group-section-title';
-  rowTitle.textContent = 'Row headers';
-  panel.appendChild(rowTitle);
-
-  currentRowGroups().slice().sort((a,b)=>a.start-b.start).forEach(g => {
-    panel.appendChild(buildGroupListItem(g, 'row'));
-  });
-
-  const addRowRow = document.createElement('div');
-  addRowRow.className = 'bulk-row';
-  const rowStart = document.createElement('select');
-  rows.forEach(r => rowStart.appendChild(new Option(r, r)));
-  const rowEnd = document.createElement('select');
-  rows.forEach(r => rowEnd.appendChild(new Option(r, r)));
-  const rowLabelInput = document.createElement('input');
-  rowLabelInput.type = 'text';
-  rowLabelInput.placeholder = 'Label (e.g. 20 min)';
-  const rowAddBtn = document.createElement('button');
-  rowAddBtn.className = 'small-btn';
-  rowAddBtn.textContent = 'Add';
-  rowAddBtn.addEventListener('click', () => {
-    const s = rows.indexOf(rowStart.value), e = rows.indexOf(rowEnd.value);
-    const label = rowLabelInput.value.trim();
-    if (!label) return;
-    rowGroupsStore[currentFormat].push({ id: 'g'+(nextGroupId++), start: Math.min(s,e), end: Math.max(s,e), label, color: '#1f2430' });
-    rowLabelInput.value = '';
-    renderGroupPanel();
-    renderPlate();
-  });
-  addRowRow.appendChild(rowStart);
-  const toLbl2 = document.createElement('label'); toLbl2.textContent = 'to'; addRowRow.appendChild(toLbl2);
-  addRowRow.appendChild(rowEnd);
-  addRowRow.appendChild(rowLabelInput);
-  addRowRow.appendChild(rowAddBtn);
-  panel.appendChild(addRowRow);
-
-  const hint = document.createElement('div');
-  hint.className = 'hint';
-  hint.style.marginTop = '8px';
-  hint.textContent = 'Column headers appear above the plate spanning the chosen columns; row headers appear to the left spanning the chosen rows — like the "neg / ldl / NP" labels in a typical layout sheet. These are separate from well colors, so you can use them together.';
-  panel.appendChild(hint);
+  return { size: minSize, lines };
 }
 
-function buildGroupListItem(g, kind) {
-  const item = document.createElement('div');
-  item.className = 'group-list-item';
-
-  const rangeSpan = document.createElement('span');
-  rangeSpan.className = 'group-range';
-  rangeSpan.textContent = kind === 'col' ? `Col ${g.start}-${g.end}` : `Row ${FORMATS[currentFormat].rows[g.start]}-${FORMATS[currentFormat].rows[g.end]}`;
-  item.appendChild(rangeSpan);
-
-  const colorSwatch = document.createElement('div');
-  colorSwatch.className = 'legend-swatch';
-  colorSwatch.style.width = '18px';
-  colorSwatch.style.height = '18px';
-  colorSwatch.style.background = g.color;
-  colorSwatch.title = 'Click to change header color';
-  colorSwatch.addEventListener('click', () => {
-    openColorPopover(colorSwatch, g.color, (color) => {
-      g.color = color;
-      colorSwatch.style.background = color;
-      renderPlate();
-    });
-  });
-  item.appendChild(colorSwatch);
-
-  const textInput = document.createElement('input');
-  textInput.type = 'text';
-  textInput.value = g.label;
-  textInput.addEventListener('input', (e) => { g.label = e.target.value; renderPlate(); });
-  item.appendChild(textInput);
-
-  const removeBtn = document.createElement('button');
-  removeBtn.className = 'remove-btn';
-  removeBtn.innerHTML = '&times;';
-  removeBtn.title = 'Remove header';
-  removeBtn.addEventListener('click', () => {
-    if (kind === 'col') columnGroupsStore[currentFormat] = columnGroupsStore[currentFormat].filter(x => x.id !== g.id);
-    else rowGroupsStore[currentFormat] = rowGroupsStore[currentFormat].filter(x => x.id !== g.id);
-    renderGroupPanel();
-    renderPlate();
-  });
-  item.appendChild(removeBtn);
-
-  return item;
+/* ---------- Label boxes above columns / beside rows ---------- */
+const COL_BOX_H = 44, COL_MAX_FONT = 13, ROW_MAX_FONT = 13, ROW_BOX_W = 130, ROW_BOX_H = 24;
+function applyBoxFit(ta, w, h, maxFont) {
+  const fit = fitBoxText(ta.value, w - 4, h - 4, 700, maxFont || 13, 6);
+  ta.style.fontSize = fit.size + 'px';
+  const used = Math.max(1, fit.lines.length) * fit.size * 1.15;
+  // text sits on the underline (bottom-aligned)
+  ta.style.paddingTop = Math.max(0, Math.round(h - 3 - used)) + 'px';
 }
+function makeLabelBoxCell(store, key, w, h, tip, maxFont) {
+  const td = document.createElement('td');
+  td.className = 'lbl-box';
+  const ta = document.createElement('textarea');
+  ta.cols = 1;
+  ta.style.height = h + 'px';
+  ta.style.width = (w - 6) + 'px';   // fixed width so columns stay the same width as the wells
+  ta.style.minWidth = '0';
+  td.style.width = w + 'px'; td.style.minWidth = w + 'px'; td.style.maxWidth = w + 'px';
+  ta.title = tip;
+  ta.value = store[key] || '';
+  ta.spellcheck = false;
+  applyBoxFit(ta, w, h, maxFont);
+  ta.addEventListener('input', () => {
+    if (ta.value.trim()) store[key] = ta.value; else delete store[key];
+    applyBoxFit(ta, w, h, maxFont);
+  });
+  td.appendChild(ta);
+  return td;
+}
+function axisHasLabels(store, keys) { return keys.some(k => (store[k] || '').trim()); }
+function flatLabel(t) { return (t || '').replace(/\s*\n\s*/g, ' ').trim(); }
 
-/* ---------- Bulk assign (row/column ranges, or chip units/sides) ---------- */
-function renderBulkPanel() {
-  const panel = document.getElementById('bulkPanel');
-  panel.innerHTML = '';
-  const fmt = FORMATS[currentFormat];
-
-  if (fmt.type === 'grid') {
-    const rows = fmt.rows, cols = fmt.cols;
-    const targetRow = document.createElement('div');
-    targetRow.className = 'bulk-row';
-    targetRow.innerHTML = '<label>Target</label>';
-    const targetSelect = document.createElement('select');
-    targetSelect.id = 'bulkTargetType';
-    targetSelect.innerHTML = '<option value="row">Whole/partial row</option><option value="col">Whole/partial column</option>';
-    targetRow.appendChild(targetSelect);
-    panel.appendChild(targetRow);
-
-    const rangeRow = document.createElement('div');
-    rangeRow.className = 'bulk-row';
-    rangeRow.id = 'bulkRangeRow';
-    panel.appendChild(rangeRow);
-
-    function renderRangeInputs() {
-      rangeRow.innerHTML = '';
-      if (targetSelect.value === 'row') {
-        const rowSel = document.createElement('select');
-        rowSel.id = 'bulkRowSelect';
-        rows.forEach(r => rowSel.appendChild(new Option(r, r)));
-        const colStart = document.createElement('select');
-        colStart.id = 'bulkColStart';
-        cols.forEach(c => colStart.appendChild(new Option(c, c)));
-        const colEnd = document.createElement('select');
-        colEnd.id = 'bulkColEnd';
-        cols.forEach(c => colEnd.appendChild(new Option(c, c)));
-        colEnd.value = cols[cols.length - 1];
-        rangeRow.innerHTML = '<label>Row</label>';
-        rangeRow.appendChild(rowSel);
-        const lbl2 = document.createElement('label'); lbl2.textContent = 'cols'; rangeRow.appendChild(lbl2);
-        rangeRow.appendChild(colStart);
-        const lbl3 = document.createElement('label'); lbl3.textContent = 'to'; rangeRow.appendChild(lbl3);
-        rangeRow.appendChild(colEnd);
-      } else {
-        const colSel = document.createElement('select');
-        colSel.id = 'bulkColSelect';
-        cols.forEach(c => colSel.appendChild(new Option(c, c)));
-        const rowStart = document.createElement('select');
-        rowStart.id = 'bulkRowStart';
-        rows.forEach(r => rowStart.appendChild(new Option(r, r)));
-        const rowEnd = document.createElement('select');
-        rowEnd.id = 'bulkRowEnd';
-        rows.forEach(r => rowEnd.appendChild(new Option(r, r)));
-        rowEnd.value = rows[rows.length - 1];
-        rangeRow.innerHTML = '<label>Col</label>';
-        rangeRow.appendChild(colSel);
-        const lbl2 = document.createElement('label'); lbl2.textContent = 'rows'; rangeRow.appendChild(lbl2);
-        rangeRow.appendChild(rowStart);
-        const lbl3 = document.createElement('label'); lbl3.textContent = 'to'; rangeRow.appendChild(lbl3);
-        rangeRow.appendChild(rowEnd);
+/* ---------- In-well text labels (drawn on top of the color) ---------- */
+function textColorFor(bg) {
+  const hex = (bg || '#ffffff').replace('#', '');
+  const full = hex.length === 3 ? hex.split('').map(ch => ch + ch).join('') : hex;
+  const r = parseInt(full.slice(0, 2), 16), g = parseInt(full.slice(2, 4), 16), b = parseInt(full.slice(4, 6), 16);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.55 ? '#1f2430' : '#ffffff';
+}
+// Fit a label inside a circle of the given diameter (px). Up to 2 lines (split on space or newline).
+function fitWellLabel(text, diameter) {
+  let lines = text.split(/\n/).map(t => t.trim()).filter(Boolean);
+  if (lines.length === 1 && lines[0].includes(' ')) {
+    const words = lines[0].split(/\s+/);
+    if (words.length > 1) {
+      let best = null;
+      for (let k = 1; k < words.length; k++) {
+        const a = words.slice(0, k).join(' '), b = words.slice(k).join(' ');
+        const m = Math.max(a.length, b.length);
+        if (!best || m < best.m) best = { a, b, m };
       }
+      if (lines[0].length > 4) lines = [best.a, best.b];
     }
-    targetSelect.addEventListener('change', renderRangeInputs);
-    renderRangeInputs();
-
-    const labelRow = document.createElement('div');
-    labelRow.className = 'bulk-row';
-    const labelInput = document.createElement('input');
-    labelInput.type = 'text';
-    labelInput.id = 'bulkLabelInput';
-    labelInput.placeholder = 'Custom label for all wells in range (optional)';
-    labelRow.appendChild(labelInput);
-    panel.appendChild(labelRow);
-
-    const hint = document.createElement('div');
-    hint.className = 'hint';
-    hint.style.marginBottom = '8px';
-    hint.textContent = 'Uses whichever condition is currently selected (in "painting" mode) in the legend above as the fill color. Leave a condition selected, optionally add a label, then apply.';
-    panel.appendChild(hint);
-
-    const applyBtn = document.createElement('button');
-    applyBtn.id = 'bulkApplyBtn';
-    applyBtn.textContent = 'Apply to range';
-    applyBtn.addEventListener('click', () => {
-      const label = labelInput.value.trim();
-      let wellIds = [];
-      if (targetSelect.value === 'row') {
-        const r = document.getElementById('bulkRowSelect').value;
-        const cStart = parseInt(document.getElementById('bulkColStart').value, 10);
-        const cEnd = parseInt(document.getElementById('bulkColEnd').value, 10);
-        const lo = Math.min(cStart, cEnd), hi = Math.max(cStart, cEnd);
-        for (let c = lo; c <= hi; c++) wellIds.push(r + c);
-      } else {
-        const c = document.getElementById('bulkColSelect').value;
-        const rStart = rows.indexOf(document.getElementById('bulkRowStart').value);
-        const rEnd = rows.indexOf(document.getElementById('bulkRowEnd').value);
-        const lo = Math.min(rStart, rEnd), hi = Math.max(rStart, rEnd);
-        for (let i = lo; i <= hi; i++) wellIds.push(rows[i] + c);
-      }
-      applyBulkToWells(wellIds, label);
-    });
-    panel.appendChild(applyBtn);
-
-  } else if (currentFormat === 'xonachipX4') {
-    const targetRow = document.createElement('div');
-    targetRow.className = 'bulk-row';
-    targetRow.innerHTML = '<label>Target</label>';
-    const targetSelect = document.createElement('select');
-    targetSelect.id = 'bulkChipTargetType';
-    targetSelect.innerHTML = '<option value="unit">Whole unit (all 4 ports)</option><option value="side">Whole side, all units (Left or Right)</option><option value="position">Whole position, all units (top or bottom)</option>';
-    targetRow.appendChild(targetSelect);
-    panel.appendChild(targetRow);
-
-    const rangeRow = document.createElement('div');
-    rangeRow.className = 'bulk-row';
-    rangeRow.id = 'bulkChipRangeRow';
-    panel.appendChild(rangeRow);
-
-    function renderChipRangeInputs() {
-      rangeRow.innerHTML = '';
-      if (targetSelect.value === 'unit') {
-        const unitSel = document.createElement('select');
-        unitSel.id = 'bulkUnitSelect';
-        [1,2,3,4].forEach(u => unitSel.appendChild(new Option('Unit ' + u, u)));
-        rangeRow.innerHTML = '<label>Unit</label>';
-        rangeRow.appendChild(unitSel);
-      } else if (targetSelect.value === 'side') {
-        const sideSel = document.createElement('select');
-        sideSel.id = 'bulkSideSelect';
-        sideSel.innerHTML = '<option value="L">Left</option><option value="R">Right</option>';
-        rangeRow.innerHTML = '<label>Side</label>';
-        rangeRow.appendChild(sideSel);
-      } else {
-        const posSel = document.createElement('select');
-        posSel.id = 'bulkPosSelect';
-        posSel.innerHTML = '<option value="top">Top</option><option value="bot">Bottom</option>';
-        rangeRow.innerHTML = '<label>Position</label>';
-        rangeRow.appendChild(posSel);
-      }
-    }
-    targetSelect.addEventListener('change', renderChipRangeInputs);
-    renderChipRangeInputs();
-
-    const labelRow = document.createElement('div');
-    labelRow.className = 'bulk-row';
-    const labelInput = document.createElement('input');
-    labelInput.type = 'text';
-    labelInput.id = 'bulkChipLabelInput';
-    labelInput.placeholder = 'Custom label for all ports in range (optional)';
-    labelRow.appendChild(labelInput);
-    panel.appendChild(labelRow);
-
-    const hint = document.createElement('div');
-    hint.className = 'hint';
-    hint.style.marginBottom = '8px';
-    hint.textContent = 'Uses whichever condition is currently selected (in "painting" mode) in the legend above as the fill color.';
-    panel.appendChild(hint);
-
-    const applyBtn = document.createElement('button');
-    applyBtn.id = 'bulkApplyBtn';
-    applyBtn.textContent = 'Apply to range';
-    applyBtn.addEventListener('click', () => {
-      const label = labelInput.value.trim();
-      let wellIds = [];
-      if (targetSelect.value === 'unit') {
-        const u = document.getElementById('bulkUnitSelect').value;
-        ['L','R'].forEach(side => ['top','bot'].forEach(pos => wellIds.push(`U${u}-${side}-${pos}`)));
-      } else if (targetSelect.value === 'side') {
-        const side = document.getElementById('bulkSideSelect').value;
-        for (let u = 1; u <= 4; u++) ['top','bot'].forEach(pos => wellIds.push(`U${u}-${side}-${pos}`));
-      } else {
-        const pos = document.getElementById('bulkPosSelect').value;
-        for (let u = 1; u <= 4; u++) ['L','R'].forEach(side => wellIds.push(`U${u}-${side}-${pos}`));
-      }
-      applyBulkToWells(wellIds, label);
-    });
-    panel.appendChild(applyBtn);
   }
+  lines = lines.slice(0, 2);
+  const longest = Math.max(...lines.map(l => l.length));
+  const usableW = diameter * 0.80;
+  const byWidth = usableW / (0.60 * longest);
+  const byHeight = (diameter * 0.80) / (1.1 * lines.length);
+  const size = Math.max(5, Math.min(12, byWidth, byHeight));
+  return { lines, size: Math.round(size * 10) / 10 };
 }
-
-function applyBulkToWells(wellIds, label) {
-  const store = currentWellData();
-  wellIds.forEach(id => {
-    if (activeConditionId) store[id].conditionId = activeConditionId;
-    if (label) store[id].customLabel = label;
+function makeInWellText(text, diameter, bgColor) {
+  const fit = fitWellLabel(text, diameter);
+  const el = document.createElement('div');
+  el.className = 'in-well-text';
+  el.style.fontSize = fit.size + 'px';
+  el.style.color = textColorFor(bgColor);
+  el.textContent = fit.lines.join('\n');
+  return el;
+}
+function addSvgWellText(parent, svgNS, text, cx, cy, diameter, bgColor) {
+  const fit = fitWellLabel(text, diameter);
+  const t = document.createElementNS(svgNS, 'text');
+  t.setAttribute('text-anchor', 'middle');
+  t.setAttribute('font-weight', '600');
+  t.setAttribute('font-size', fit.size);
+  t.setAttribute('fill', textColorFor(bgColor));
+  const lh = fit.size * 1.1;
+  const startY = cy - ((fit.lines.length - 1) * lh) / 2 + fit.size * 0.35;
+  fit.lines.forEach((ln, i) => {
+    const sp = document.createElementNS(svgNS, 'tspan');
+    sp.setAttribute('x', cx);
+    sp.setAttribute('y', startY + i * lh);
+    sp.textContent = ln;
+    t.appendChild(sp);
   });
-  renderPlate();
+  parent.appendChild(t);
 }
 
 function onWellClick(wellId) {
@@ -932,27 +714,86 @@ function onWellClick(wellId) {
   }
 }
 
-function openWellEditor(wellId) {
-  selectedWell = wellId;
-  const data = currentWellData()[wellId];
-  const cond = data.conditionId ? conditionById(data.conditionId) : null;
-  document.getElementById('wellInfoBox').textContent =
-    wellId + (cond ? '  •  ' + cond.label : '  •  no condition assigned');
-  document.getElementById('wellEditArea').style.display = 'block';
-  document.getElementById('wellIdInput').value = data.customLabel || '';
+function wellRC(fmt, id) {
+  const m = id.match(/^([A-Z])(\d+)$/);
+  return m ? { r: fmt.rows.indexOf(m[1]), c: fmt.cols.indexOf(parseInt(m[2], 10)) } : null;
+}
+// All wells in the rectangle spanned by two wells (grid formats)
+function rectIds(fmt, a, b) {
+  const A = wellRC(fmt, a), B = wellRC(fmt, b);
+  if (!A || !B) return [a];
+  const ids = [];
+  for (let r = Math.min(A.r, B.r); r <= Math.max(A.r, B.r); r++)
+    for (let c = Math.min(A.c, B.c); c <= Math.max(A.c, B.c); c++) ids.push(fmt.rows[r] + fmt.cols[c]);
+  return ids;
+}
+function highlightSelection(ids) {
+  const set = new Set(ids);
+  document.querySelectorAll('.well[data-well]').forEach(el => el.classList.toggle('sel', set.has(el.dataset.well)));
+}
+function selectionTitle(ids) {
+  if (ids.length === 1) return ids[0];
+  const fmt = FORMATS[currentFormat];
+  const sorted = ids.slice().sort((x, y) => {
+    const X = wellRC(fmt, x), Y = wellRC(fmt, y);
+    return X && Y ? (X.r - Y.r || X.c - Y.c) : 0;
+  });
+  return sorted[0] + ' \u2013 ' + sorted[sorted.length - 1] + '  (' + ids.length + ' wells)';
 }
 
+function openSelectionEditor(ids, focus) {
+  selectedWells = ids.slice();
+  highlightSelection(selectedWells);
+  const store = currentWellData();
+  const conds = new Set(ids.map(id => store[id].conditionId || ''));
+  const labels = new Set(ids.map(id => store[id].customLabel || ''));
+  let condText;
+  if (conds.size > 1) condText = 'mixed conditions';
+  else {
+    const only = [...conds][0];
+    condText = only ? conditionById(only).label : 'no condition assigned';
+  }
+  document.getElementById('wellInfoBox').textContent = selectionTitle(ids) + '  \u2022  ' + condText;
+  document.getElementById('wellEditArea').style.display = 'block';
+  const idInput = document.getElementById('wellIdInput');
+  idInput.value = labels.size === 1 ? [...labels][0] : '';
+  idInput.placeholder = labels.size > 1
+    ? 'Different texts \u2013 type to set the same text for all (Enter to save)'
+    : 'Text shown inside the selected well(s) (Enter to save)';
+  if (focus !== false) { idInput.focus(); idInput.select(); }
+}
+function openWellEditor(wellId) { openSelectionEditor([wellId]); }
+
+document.getElementById('wellIdInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('saveWellIdBtn').click(); }
+});
 document.getElementById('saveWellIdBtn').addEventListener('click', () => {
-  if (!selectedWell) return;
-  currentWellData()[selectedWell].customLabel = document.getElementById('wellIdInput').value.trim();
+  if (!selectedWells.length) return;
+  const text = document.getElementById('wellIdInput').value.trim();
+  const keep = selectedWells.slice();
+  keep.forEach(id => { currentWellData()[id].customLabel = text; });
   renderPlate();
-  openWellEditor(selectedWell);
+  openSelectionEditor(keep);
 });
 document.getElementById('clearWellBtn').addEventListener('click', () => {
-  if (!selectedWell) return;
-  currentWellData()[selectedWell] = { conditionId: null, customLabel: '' };
+  if (!selectedWells.length) return;
+  const keep = selectedWells.slice();
+  keep.forEach(id => { currentWellData()[id] = { conditionId: null, customLabel: '' }; });
   renderPlate();
-  openWellEditor(selectedWell);
+  openSelectionEditor(keep);
+});
+
+// Drag across the plate to select a rectangle of wells
+document.addEventListener('mouseup', () => {
+  if (!dragStart) return;
+  const fmt = FORMATS[currentFormat];
+  const a = dragStart, b = dragCur;
+  dragStart = dragCur = null;
+  if (fmt.type === 'grid' && b && a !== b) {
+    const ids = rectIds(fmt, a, b);
+    renderPlate();
+    openSelectionEditor(ids);
+  }
 });
 let pendingNewColor = '#f7c9a0';
 document.getElementById('newColorSwatch').addEventListener('click', (e) => {
@@ -970,11 +811,20 @@ document.getElementById('addConditionBtn').addEventListener('click', () => {
   renderLegend();
 });
 document.getElementById('clearAllBtn').addEventListener('click', () => {
-  if (!confirm('Clear all wells/ports on the current layout? This will remove all assigned conditions and labels for "' + FORMATS[currentFormat].name + '".')) return;
+  if (!confirm('Clear everything on "' + FORMATS[currentFormat].name + '"?\n\nThis removes all well colors, the text inside wells, the row/column labels, and the whole legend (the legend is shared by all plate formats, so other formats lose their colors too).')) return;
   const fmt = FORMATS[currentFormat];
   wellDataStore[currentFormat] = {};
   fmt.wellIds.forEach(id => { wellDataStore[currentFormat][id] = { conditionId: null, customLabel: '' }; });
+  if (fmt.type === 'grid') { colLabelStore[currentFormat] = {}; rowLabelStore[currentFormat] = {}; }
+  // legend
+  conditions = [];
+  activeConditionId = null;
+  Object.values(wellDataStore).forEach(store => {
+    Object.keys(store).forEach(w => { store[w].conditionId = null; });
+  });
+  renderLegend();
   renderPlate();
+  if (selectedWells.length) openSelectionEditor(selectedWells, false);
 });
 document.getElementById('printBtn').addEventListener('click', () => window.print());
 
@@ -986,64 +836,53 @@ function renderPlate() {
   else if (fmt.type === 'xona') renderXonaChip(container);
 }
 
+function clearWells(fmt, ids) {
+  ids.forEach(id => { wellDataStore[fmt.key][id] = { conditionId: null, customLabel: '' }; });
+  renderPlate();
+  if (selectedWells.length) openSelectionEditor(selectedWells, false);
+}
+function makeClearBtn(title, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'clr-btn'; b.innerHTML = '&times;'; b.title = title;
+  b.addEventListener('click', onClick);
+  return b;
+}
+
 function renderGridFormat(container, fmt) {
   const rows = fmt.rows, cols = fmt.cols;
+  const colStore = colLabelStore[fmt.key], rowStore = rowLabelStore[fmt.key];
+  const CELL_W = 38;
   const table = document.createElement('table');
   table.className = 'plate';
-  const hasColGroups = currentColumnGroups().length > 0;
-  const hasRowGroups = currentRowGroups().length > 0;
+  const hasRowBoxes = fmt.labelRows.length > 0;
+  const hasColBoxes = fmt.labelCols.length > 0;
 
-  // Row 1: column group header labels (spanning), if any
-  if (hasColGroups) {
-    const groupRow = document.createElement('tr');
-    if (hasRowGroups) groupRow.appendChild(document.createElement('th'));
-    groupRow.appendChild(document.createElement('th'));
-    let c = 1;
-    while (c <= cols.length) {
-      const colNum = cols[c-1];
-      const g = colGroupAtStart(colNum);
-      const th = document.createElement('th');
-      if (g) {
-        th.className = 'group-header-cell';
-        th.colSpan = (g.end - g.start + 1);
-        th.style.color = g.color;
-        th.textContent = g.label;
-        c = g.end + 1;
-      } else if (colGroupCovering(colNum)) {
-        c += 1;
-        continue;
-      } else {
-        c += 1;
-      }
-      groupRow.appendChild(th);
-    }
-    table.appendChild(groupRow);
+  // Top row: one text box above each labelled column
+  if (hasColBoxes) {
+    const topRow = document.createElement('tr');
+    if (hasRowBoxes) topRow.appendChild(document.createElement('th'));
+    topRow.appendChild(document.createElement('th'));
+    cols.forEach(c => {
+      if (fmt.labelCols.includes(c)) topRow.appendChild(makeLabelBoxCell(colStore, c, CELL_W, COL_BOX_H, 'Label for column ' + c, COL_MAX_FONT));
+      else topRow.appendChild(document.createElement('td'));
+    });
+    table.appendChild(topRow);
   }
 
-  // Row 2: column numbers
+  // Column numbers
   const headRow = document.createElement('tr');
-  if (hasRowGroups) headRow.appendChild(document.createElement('th'));
+  if (hasRowBoxes) headRow.appendChild(document.createElement('th'));
   headRow.appendChild(document.createElement('th'));
   cols.forEach(c => { const th = document.createElement('th'); th.textContent = c; headRow.appendChild(th); });
   table.appendChild(headRow);
 
-  rows.forEach((r, j) => {
+  rows.forEach((r) => {
     const tr = document.createElement('tr');
 
-    if (hasRowGroups) {
-      const g = rowGroupAtStart(j);
-      const covering = rowGroupCovering(j);
-      if (g) {
-        const th = document.createElement('th');
-        th.className = 'group-row-header-cell';
-        th.rowSpan = (g.end - g.start + 1);
-        th.style.color = g.color;
-        th.textContent = g.label;
-        tr.appendChild(th);
-      } else if (!covering) {
-        tr.appendChild(document.createElement('th'));
-      }
-      // if covered but not start, skip appending (already spanned by earlier row)
+    // Left: one text box beside each labelled row
+    if (hasRowBoxes) {
+      if (fmt.labelRows.includes(r)) tr.appendChild(makeLabelBoxCell(rowStore, r, ROW_BOX_W, ROW_BOX_H, 'Label for row ' + r));
+      else tr.appendChild(document.createElement('td'));
     }
 
     const rh = document.createElement('th');
@@ -1059,24 +898,46 @@ function renderGridFormat(container, fmt) {
       td.style.position = 'relative';
 
       const well = document.createElement('div');
-      well.className = 'well';
+      well.className = 'well' + (selectedWells.includes(wellId) ? ' sel' : '');
+      well.dataset.well = wellId;
+      well.addEventListener('mousedown', (e) => { if (e.button !== 0) return; e.preventDefault(); dragStart = dragCur = wellId; });
+      well.addEventListener('mouseenter', () => { if (!dragStart) return; dragCur = wellId; highlightSelection(rectIds(fmt, dragStart, dragCur)); });
       const cond = data.conditionId ? conditionById(data.conditionId) : null;
       well.style.background = cond ? cond.color : '#ffffff';
       well.title = wellId + (cond ? ' — ' + cond.label : '') + (data.customLabel ? ' (' + data.customLabel + ')' : '');
       well.addEventListener('click', () => onWellClick(wellId));
       well.addEventListener('dblclick', (e) => { e.preventDefault(); openWellEditor(wellId); });
+      if (data.customLabel) well.appendChild(makeInWellText(data.customLabel, 29, cond ? cond.color : '#ffffff'));
       td.appendChild(well);
-
-      if (data.customLabel) {
-        const lbl = document.createElement('div');
-        lbl.className = 'well-label';
-        lbl.textContent = data.customLabel;
-        td.appendChild(lbl);
-      }
       tr.appendChild(td);
     });
+
+    // Clear this whole row (colors, well text and its label)
+    const rc = document.createElement('td');
+    rc.className = 'clr-cell';
+    rc.appendChild(makeClearBtn('Clear row ' + r, () => {
+      delete rowStore[r];
+      clearWells(fmt, cols.map(c => r + c));
+    }));
+    tr.appendChild(rc);
     table.appendChild(tr);
   });
+
+  // Last row: a clear button under every column
+  const clrRow = document.createElement('tr');
+  if (hasRowBoxes) clrRow.appendChild(document.createElement('td'));
+  clrRow.appendChild(document.createElement('td'));
+  cols.forEach(c => {
+    const td = document.createElement('td');
+    td.className = 'clr-cell';
+    td.style.paddingTop = '2px';
+    td.appendChild(makeClearBtn('Clear column ' + c, () => {
+      delete colStore[c];
+      clearWells(fmt, rows.map(r => r + c));
+    }));
+    clrRow.appendChild(td);
+  });
+  table.appendChild(clrRow);
   container.appendChild(table);
 }
 
@@ -1134,54 +995,39 @@ function buildCompartment(unitNum, side, sideLabel) {
     port.title = wellId + (cond ? ' — ' + cond.label : '') + (data.customLabel ? ' (' + data.customLabel + ')' : '');
     port.addEventListener('click', () => onWellClick(wellId));
     port.addEventListener('dblclick', (e) => { e.preventDefault(); openWellEditor(wellId); });
+    if (data.customLabel) port.appendChild(makeInWellText(data.customLabel, 21, cond ? cond.color : '#ffffff'));
     wrap.appendChild(port);
-
-    if (data.customLabel) {
-      const lbl = document.createElement('div');
-      lbl.className = 'chip-port-label';
-      lbl.textContent = data.customLabel;
-      wrap.appendChild(lbl);
-    }
     comp.appendChild(wrap);
   });
 
   return comp;
 }
 
-document.getElementById('exportCsvBtn').addEventListener('click', () => {
-  const fmt = FORMATS[currentFormat];
-  const expDate = document.getElementById('experimentDate').value;
-  const expCellLine = document.getElementById('experimentCellLine').value.trim();
-  const expDesc = document.getElementById('experimentDescription').value.trim();
+document.getElementById('exportAnalysisCsvBtn').addEventListener('click', () => {
   let csv = '';
-  csv += `Experiment Date,${expDate}\n`;
-  csv += `Cell Line,"${expCellLine.replace(/"/g,'""')}"\n`;
-  csv += `Description,"${expDesc.replace(/"/g,'""')}"\n`;
-  csv += `\n`;
-  if (fmt.type === 'grid') {
-    csv += 'Format,Well,Condition,Custom Label,Column Header,Row Header\n';
-    fmt.wellIds.forEach(wellId => {
-      const data = wellDataStore[currentFormat][wellId];
-      const cond = data.conditionId ? conditionById(data.conditionId) : null;
-      const m = wellId.match(/^([A-Z])(\d+)$/);
-      const rIdx = fmt.rows.indexOf(m[1]);
-      const cNum = parseInt(m[2], 10);
-      const colG = colGroupCovering(cNum);
-      const rowG = rowGroupCovering(rIdx);
-      csv += `${fmt.name},${wellId},${cond ? cond.label.replace(/,/g,';') : ''},${data.customLabel.replace(/,/g,';')},${colG ? colG.label.replace(/,/g,';') : ''},${rowG ? rowG.label.replace(/,/g,';') : ''}\n`;
-    });
-  } else {
-    csv += 'Format,Well/Port,Condition,Custom Label\n';
-    fmt.wellIds.forEach(wellId => {
-      const data = wellDataStore[currentFormat][wellId];
-      const cond = data.conditionId ? conditionById(data.conditionId) : null;
-      csv += `${fmt.name},${wellId},${cond ? cond.label.replace(/,/g,';') : ''},${data.customLabel.replace(/,/g,';')}\n`;
-    });
-  }
-  const blob = new Blob([csv], { type: 'text/csv' });
+  getExpTablesData('analysisTables', ANALYSIS_TABLES).forEach(({ def, rows }) => {
+    csv += def.cols.map(csvCell).join(',') + '\n';
+    rows.forEach(r => { csv += r.map(csvCell).join(',') + '\n'; });
+    csv += '\n';
+  });
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = (document.getElementById('plateName').value || 'layout') + '_' + fmt.key + '.csv';
+  a.download = (document.getElementById('plateName').value || 'experiment') + '_image_analysis.csv';
+  a.click();
+});
+
+document.getElementById('exportCsvBtn').addEventListener('click', () => {
+  let csv = '';
+  getExpTablesData().forEach(({ def, rows }) => {
+    csv += def.cols.map(csvCell).join(',') + '\n';
+    rows.forEach(r => { csv += r.map(csvCell).join(',') + '\n'; });
+    csv += '\n';
+  });
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (document.getElementById('plateName').value || 'layout') + '.csv';
   a.click();
 });
 
@@ -1256,56 +1102,207 @@ document.getElementById('exportLegendPngBtn').addEventListener('click', () => {
   });
 });
 
-function getExperimentMetaLines() {
-  const dateVal = document.getElementById('experimentDate').value;
-  const cellLineVal = document.getElementById('experimentCellLine').value.trim();
-  const descVal = document.getElementById('experimentDescription').value.trim();
-  const lines = [];
-  if (dateVal) lines.push('Date: ' + dateVal);
-  if (cellLineVal) lines.push('Cell line: ' + cellLineVal);
-  const boldCount = lines.length;
-  if (descVal) descVal.split('\n').forEach(l => { if (l.trim()) lines.push(l); });
-  return { lines, boldCount };
+/* ---------- Experiment info tables (cell line / samples / actions) ---------- */
+const EXP_TABLES = [
+  { key: 'cell',   cols: ['Cell line', 'date', 'note'],                                  widths: [0.17, 0.17, 0.66], rows: 1 },
+  { key: 'sample', cols: ['Samples', 'Stock conc.', 'Working conc.', 'Diluent (ul)', 'note'], widths: [0.13, 0.19, 0.22, 0.16, 0.30], rows: 1 },
+  { key: 'action', cols: ['Action', 'date', 'note', 'Current progress'],                  widths: [0.18, 0.16, 0.38, 0.28], rows: 10 },
+];
+const ANALYSIS_TABLES = [
+  { key: 'files', cols: ['Category', 'Extension', 'Software', 'Directory'],
+    header: [{ text: 'File type', span: 3 }, { text: 'directory', span: 1 }],
+    widths: [0.22, 0.10, 0.10, 0.58], rows: 7,
+    prefill: [['Raw data', '.vsi', 'SD5'], ['Group data', '.tiff'], ['Visualization', '.tiff'],
+              ['Panel figures', '.ai', 'AI'], ['Quantification', '.csv'], ['Plots'], ['Up-to-date result']] },
+  { key: 'actions', cols: ['Action', 'Used tools', 'Directory'],
+    header: [{ text: 'Action', span: 1 }, { text: 'Used tools', span: 1 }, { text: 'directory', span: 1 }],
+    widths: [0.25, 0.17, 0.58], rows: 3 },
+];
+function autoGrow(ta) { ta.style.height = 'auto'; ta.style.height = Math.max(30, ta.scrollHeight) + 'px'; }
+function addExpRow(def, tbody, values) {
+  const tr = document.createElement('tr');
+  def.cols.forEach((col, i) => {
+    const td = document.createElement('td');
+    const ta = document.createElement('textarea');
+    ta.rows = 1; ta.spellcheck = false; ta.value = (values && values[i]) || '';
+    ta.setAttribute('aria-label', def.cols[i]);
+    ta.addEventListener('input', () => autoGrow(ta));
+    td.appendChild(ta);
+    tr.appendChild(td);
+  });
+  const side = document.createElement('td');
+  side.style.cssText = 'border:none; width:0; padding:0; position:relative; vertical-align:middle; overflow:visible;';
+  const del = makeClearBtn('Remove this row', () => {
+    if (tbody.rows.length > 1) tr.remove(); else tr.querySelectorAll('textarea').forEach(t => { t.value = ''; autoGrow(t); });
+  });
+  del.classList.add('exp-rowdel');
+  del.style.cssText = 'position:absolute; left:6px; top:50%; transform:translateY(-50%);';
+  side.appendChild(del);
+  tr.appendChild(side);
+  tbody.appendChild(tr);
+  tr.querySelectorAll('textarea').forEach(autoGrow);
+}
+function buildExpTables(hostId, defs, saved) {
+  hostId = hostId || 'expTables'; defs = defs || EXP_TABLES;
+  const host = document.getElementById(hostId);
+  host.innerHTML = '';
+  defs.forEach(def => {
+    const block = document.createElement('div');
+    block.className = 'exp-block';
+    block.style.flexDirection = 'column';
+    const table = document.createElement('table');
+    table.className = 'exp-table';
+    table.dataset.key = def.key;
+    const cg = document.createElement('colgroup');
+    def.widths.forEach(w => { const c = document.createElement('col'); c.style.width = (w * 100) + '%'; cg.appendChild(c); });
+    const gap = document.createElement('col'); gap.style.width = '0px'; cg.appendChild(gap);
+    table.appendChild(cg);
+    const thead = document.createElement('thead');
+    const hr = document.createElement('tr');
+    (def.header || def.cols.map(c => ({ text: c, span: 1 }))).forEach(h => {
+      const th = document.createElement('th'); th.textContent = h.text; if (h.span > 1) th.colSpan = h.span; hr.appendChild(th);
+    });
+    const thGap = document.createElement('th'); thGap.style.cssText = 'border:none; background:transparent;'; hr.appendChild(thGap);
+    thead.appendChild(hr); table.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    table.appendChild(tbody);
+    const savedRows = saved && Array.isArray(saved[def.key]) && saved[def.key].length ? saved[def.key] : null;
+    if (savedRows) savedRows.forEach(r => addExpRow(def, tbody, Array.isArray(r) ? r.map(v => typeof v === 'string' ? v : '') : []));
+    else for (let i = 0; i < def.rows; i++) addExpRow(def, tbody, def.prefill && def.prefill[i]);
+    const add = document.createElement('button');
+    add.type = 'button'; add.className = 'small-btn exp-add'; add.textContent = '+ Add row';
+    add.addEventListener('click', () => { addExpRow(def, tbody); });
+    const btnRow = document.createElement('div');
+    btnRow.className = 'exp-btnrow';
+    btnRow.appendChild(add);
+    block.appendChild(table);
+    block.appendChild(btnRow);
+    host.appendChild(block);
+    tbody.querySelectorAll('textarea').forEach(autoGrow);
+  });
+  // default: today's date in the first cell-line row
+  if (hostId !== 'expTables' || (saved && saved.cell)) return;
+  const firstDate = host.querySelector('table[data-key="cell"] tbody tr textarea[aria-label="date"]');
+  if (firstDate) firstDate.value = new Date().toISOString().slice(0, 10);
+}
+// [{def, rows:[[...],...]}] with only the rows that have some text; tables with no text are skipped
+function getExpTablesData(hostId, defs) {
+  hostId = hostId || 'expTables'; defs = defs || EXP_TABLES;
+  const out = [];
+  defs.forEach(def => {
+    const table = document.querySelector('#' + hostId + ' table[data-key="' + def.key + '"]');
+    if (!table) return;
+    const rows = [...table.tBodies[0].rows]
+      .map(tr => [...tr.querySelectorAll('textarea')].map(t => t.value.trim()))
+      .filter(r => r.some(v => v));
+    if (rows.length) out.push({ def, rows });
+  });
+  return out;
+}
+function csvCell(v) { return '"' + String(v).replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"'; }
+
+// Wrap one cell's text to maxW, breaking over-long words by characters
+function wrapCellText(text, size, weight, maxW) {
+  const out = [];
+  wrapIntoLines(text, size, weight, maxW).forEach(line => {
+    let rest = line;
+    while (rest.length > 1 && measureTextWidth(rest, size, weight) > maxW) {
+      let k = rest.length - 1;
+      while (k > 1 && measureTextWidth(rest.slice(0, k), size, weight) > maxW) k--;
+      out.push(rest.slice(0, k)); rest = rest.slice(k);
+    }
+    out.push(rest);
+  });
+  return out.length ? out : [''];
+}
+const META_MIN_WIDTH = 640;
+const META_FS = 11, META_LH = 13, META_PAD = 4, META_GAP = 10;
+function layoutMetaTables(data, totalW) {
+  const x0 = 10, tableW = totalW;
+  let y = 8;
+  const tables = data.map(({ def, rows }) => {
+    const colW = def.widths.map(w => w * tableW);
+    const colX = []; let acc = x0; colW.forEach(w => { colX.push(acc); acc += w; });
+    const headH = META_LH + META_PAD * 2;
+    const laid = rows.map(r => {
+      const cells = r.map((txt, i) => wrapCellText(txt, META_FS, 400, colW[i] - 10));
+      const h = Math.max(...cells.map(c => c.length)) * META_LH + META_PAD * 2;
+      return { cells, h };
+    });
+    const t = { def, colW, colX, headH, rows: laid, y, height: headH + laid.reduce((a, r) => a + r.h, 0) };
+    y += t.height + META_GAP;
+    return t;
+  });
+  return { tables, tableW, x0, height: tables.length ? y + 4 : 0 };
+}
+function drawMetaTables(svg, svgNS, layout) {
+  const el = (n, attrs) => { const e = document.createElementNS(svgNS, n); Object.keys(attrs).forEach(k => e.setAttribute(k, attrs[k])); return e; };
+  layout.tables.forEach(t => {
+    const x0 = layout.x0, W = layout.tableW;
+    svg.appendChild(el('rect', { x: x0, y: t.y, width: W, height: t.headH, fill: '#f4f5f8', stroke: 'none' }));
+    let y = t.y;
+    const rowsY = [t.y, t.y + t.headH];
+    t.rows.forEach(r => rowsY.push(rowsY[rowsY.length - 1] + r.h));
+    // text
+    t.def.cols.forEach((c, i) => {
+      const tx = el('text', { x: t.colX[i] + 5, y: t.y + META_PAD + META_FS, 'font-size': META_FS, 'font-weight': 700, fill: '#1f2430' });
+      tx.textContent = c; svg.appendChild(tx);
+    });
+    t.rows.forEach((r, ri) => {
+      r.cells.forEach((lines, i) => {
+        lines.forEach((ln, li) => {
+          const tx = el('text', { x: t.colX[i] + 5, y: rowsY[ri + 1] + META_PAD + META_FS + li * META_LH, 'font-size': META_FS, fill: '#1f2430' });
+          tx.textContent = ln; svg.appendChild(tx);
+        });
+      });
+    });
+    // grid lines
+    const bottom = rowsY[rowsY.length - 1];
+    rowsY.concat([bottom]).forEach(yy => svg.appendChild(el('line', { x1: x0, x2: x0 + W, y1: yy, y2: yy, stroke: '#1f2430', 'stroke-width': 1 })));
+    t.colX.concat([x0 + W]).forEach(xx => svg.appendChild(el('line', { x1: xx, x2: xx, y1: t.y, y2: bottom, stroke: '#1f2430', 'stroke-width': 1 })));
+  });
 }
 
-function drawMetaHeader(svg, svgNS, metaLines) {
-  const lines = metaLines.lines || metaLines;
-  const boldCount = metaLines.boldCount || 0;
-  let y = 16;
-  lines.forEach((line, i) => {
-    const t = document.createElementNS(svgNS, 'text');
-    t.setAttribute('x', 10);
-    t.setAttribute('y', y);
-    t.setAttribute('font-size', '11');
-    t.setAttribute('font-weight', i < boldCount ? '700' : '400');
-    t.setAttribute('fill', '#1f2430');
-    t.textContent = line;
-    svg.appendChild(t);
-    y += 14;
+function addSvgBoxText(parent, svgNS, text, x, y, w, h, maxFont) {
+  const fit = fitBoxText(text, w - 8, h - 6, 700, maxFont || 13, 6);
+  if (!fit.lines.length) return;
+  const t = document.createElementNS(svgNS, 'text');
+  t.setAttribute('text-anchor', 'middle');
+  t.setAttribute('font-weight', '700');
+  t.setAttribute('font-size', fit.size);
+  t.setAttribute('fill', '#1f2430');
+  const lh = fit.size * 1.15;
+  const startY = y + h - 5 - (fit.lines.length - 1) * lh; // last line sits just above the underline
+  fit.lines.forEach((ln, i) => {
+    const sp = document.createElementNS(svgNS, 'tspan');
+    sp.setAttribute('x', x + w / 2);
+    sp.setAttribute('y', startY + i * lh);
+    sp.textContent = ln;
+    t.appendChild(sp);
   });
+  parent.appendChild(t);
 }
 
 function exportGridFormatPng(fmt) {
   const svgNS = 'http://www.w3.org/2000/svg';
   const rows = fmt.rows, cols = fmt.cols;
-  const cellSize = 34;
-  const colGroups = columnGroupsStore[fmt.key] || [];
-  const rowGroupsArr = rowGroupsStore[fmt.key] || [];
-  const hasColGroups = colGroups.length > 0;
-  const hasRowGroups = rowGroupsArr.length > 0;
-  const colGroupExtra = hasColGroups ? 22 : 0;
-  const rowGroupExtra = hasRowGroups ? 22 : 0;
-  const marginLeft = 30 + rowGroupExtra, marginTop = 30 + colGroupExtra;
+  const colStore = colLabelStore[fmt.key], rowStore = rowLabelStore[fmt.key];
+  const cellSize = 40;
+  const colBoxH = 48, rowBoxW = 160, rowBoxH = 26;
+  // Label boxes are drawn only for an axis that has at least one label typed
+  const showColBoxes = axisHasLabels(colStore, fmt.labelCols);
+  const showRowBoxes = axisHasLabels(rowStore, fmt.labelRows);
+  const marginLeft = showRowBoxes ? rowBoxW + 36 : 30;
+  const marginTop = showColBoxes ? colBoxH + 34 : 30;
   const colNumberY = marginTop - 10;       // column numbers, just above the wells
-  const colGroupLabelY = colNumberY - 16;  // group header, clearly above the numbers
   const rowLetterX = marginLeft - 10;      // row letters, just left of the wells
-  const rowGroupLabelX = rowLetterX - 16;  // group header, clearly left of the letters
   const plateWidth = marginLeft + cols.length * cellSize + 20;
   const plateHeight = marginTop + rows.length * cellSize + 20;
 
-  const metaLines = getExperimentMetaLines();
-  const metaHeight = metaLines.lines.length ? (metaLines.lines.length * 14 + 12) : 0;
-  const width = plateWidth;
+  const rawMeta = getExpTablesData();
+  const width = rawMeta.length ? Math.max(plateWidth, META_MIN_WIDTH) : plateWidth;
+  const metaLayout = layoutMetaTables(rawMeta, width - 20);
+  const metaHeight = metaLayout.height;
   const height = plateHeight + metaHeight;
 
   const svg = document.createElementNS(svgNS, 'svg');
@@ -1317,38 +1314,40 @@ function exportGridFormatPng(fmt) {
   bg.setAttribute('width', width); bg.setAttribute('height', height); bg.setAttribute('fill', '#ffffff');
   svg.appendChild(bg);
 
-  if (metaLines.lines.length) drawMetaHeader(svg, svgNS, metaLines);
+  if (metaHeight) drawMetaTables(svg, svgNS, metaLayout);
 
   const content = document.createElementNS(svgNS, 'g');
   content.setAttribute('transform', `translate(0, ${metaHeight})`);
 
-  // Column group headers
-  if (hasColGroups) {
-    colGroups.forEach(g => {
-      const xStart = marginLeft + (g.start-1)*cellSize;
-      const xEnd = marginLeft + g.end*cellSize;
-      const t = document.createElementNS(svgNS, 'text');
-      t.setAttribute('x', (xStart+xEnd)/2);
-      t.setAttribute('y', colGroupLabelY);
-      t.setAttribute('text-anchor', 'middle');
-      t.setAttribute('font-size', '11'); t.setAttribute('font-weight', '700'); t.setAttribute('fill', g.color);
-      t.textContent = g.label;
-      content.appendChild(t);
+  const drawBox = (x, y, w, h) => {
+    // underline only (no box)
+    const inset = 3;
+    const r = document.createElementNS(svgNS, 'line');
+    r.setAttribute('x1', x + inset); r.setAttribute('x2', x + w - inset);
+    r.setAttribute('y1', y + h); r.setAttribute('y2', y + h);
+    r.setAttribute('stroke', '#1f2430'); r.setAttribute('stroke-width', '1.5');
+    content.appendChild(r);
+  };
+
+  // Boxes above labelled columns
+  if (showColBoxes) {
+    const boxBottom = marginTop - 24, boxTop = boxBottom - colBoxH;
+    cols.forEach((c, i) => {
+      if (!fmt.labelCols.includes(c)) return;
+      const x = marginLeft + i * cellSize;
+      drawBox(x, boxTop, cellSize, colBoxH);
+      addSvgBoxText(content, svgNS, colStore[c] || '', x, boxTop, cellSize, colBoxH, 13);
     });
   }
-  // Row group headers
-  if (hasRowGroups) {
-    rowGroupsArr.forEach(g => {
-      const yStart = marginTop + g.start*cellSize;
-      const yEnd = marginTop + (g.end+1)*cellSize;
-      const t = document.createElementNS(svgNS, 'text');
-      t.setAttribute('x', rowGroupLabelX);
-      t.setAttribute('y', (yStart+yEnd)/2 + 4);
-      t.setAttribute('text-anchor', 'middle');
-      t.setAttribute('font-size', '11'); t.setAttribute('font-weight', '700'); t.setAttribute('fill', g.color);
-      t.setAttribute('transform', `rotate(-90 ${rowGroupLabelX} ${(yStart+yEnd)/2})`);
-      t.textContent = g.label;
-      content.appendChild(t);
+  // Boxes beside labelled rows
+  if (showRowBoxes) {
+    const boxLeft = marginLeft - 28 - rowBoxW;
+    rows.forEach((r, j) => {
+      if (!fmt.labelRows.includes(r)) return;
+      const y = marginTop + j * cellSize;
+      const by = y + (cellSize - rowBoxH) / 2;
+      drawBox(boxLeft, by, rowBoxW, rowBoxH);
+      addSvgBoxText(content, svgNS, rowStore[r] || '', boxLeft, by, rowBoxW, rowBoxH);
     });
   }
 
@@ -1379,17 +1378,11 @@ function exportGridFormatPng(fmt) {
       const cx = marginLeft + i*cellSize + cellSize/2;
       const cy = marginTop + j*cellSize + cellSize/2;
       const circle = document.createElementNS(svgNS, 'circle');
-      circle.setAttribute('cx', cx); circle.setAttribute('cy', cy); circle.setAttribute('r', 13);
+      circle.setAttribute('cx', cx); circle.setAttribute('cy', cy); circle.setAttribute('r', 15);
       circle.setAttribute('fill', cond ? cond.color : '#ffffff');
       circle.setAttribute('stroke', '#333333'); circle.setAttribute('stroke-width', '1.4');
       content.appendChild(circle);
-      if (data.customLabel) {
-        const lbl = document.createElementNS(svgNS, 'text');
-        lbl.setAttribute('x', cx); lbl.setAttribute('y', cy + 22);
-        lbl.setAttribute('text-anchor', 'middle'); lbl.setAttribute('font-size', '7'); lbl.setAttribute('fill', '#6b7280');
-        lbl.textContent = data.customLabel;
-        content.appendChild(lbl);
-      }
+      if (data.customLabel) addSvgWellText(content, svgNS, data.customLabel, cx, cy, 28, cond ? cond.color : '#ffffff');
     });
   });
 
@@ -1399,11 +1392,11 @@ function exportGridFormatPng(fmt) {
 
 function exportXonaPng() {
   const svgNS = 'http://www.w3.org/2000/svg';
-  const metaLines = getExperimentMetaLines();
-  const metaHeight = metaLines.lines.length ? (metaLines.lines.length * 14 + 12) : 0;
   const unitWidth = 130, unitGap = 14, marginX = 24, portR = 12, portGap = 26;
-  const marginTop = 40 + metaHeight;
   const width = marginX*2 + 4*unitWidth + 3*unitGap;
+  const metaLayout = layoutMetaTables(getExpTablesData(), width - 20);
+  const metaHeight = metaLayout.height;
+  const marginTop = 40 + metaHeight;
   const height = marginTop + 140;
   const svg = document.createElementNS(svgNS, 'svg');
   svg.setAttribute('width', width);
@@ -1414,7 +1407,7 @@ function exportXonaPng() {
   bg.setAttribute('width', width); bg.setAttribute('height', height); bg.setAttribute('fill', '#ffffff');
   svg.appendChild(bg);
 
-  if (metaLines.lines.length) drawMetaHeader(svg, svgNS, metaLines);
+  if (metaHeight) drawMetaTables(svg, svgNS, metaLayout);
 
   const slideRect = document.createElementNS(svgNS, 'rect');
   slideRect.setAttribute('x', marginX - 10);
@@ -1464,13 +1457,7 @@ function exportXonaPng() {
         circle.setAttribute('fill', cond ? cond.color : '#ffffff');
         circle.setAttribute('stroke', '#333333'); circle.setAttribute('stroke-width', '1.4');
         svg.appendChild(circle);
-        if (data.customLabel) {
-          const lbl = document.createElementNS(svgNS, 'text');
-          lbl.setAttribute('x', xPos); lbl.setAttribute('y', cy + portR + 10);
-          lbl.setAttribute('text-anchor', 'middle'); lbl.setAttribute('font-size', '6.5'); lbl.setAttribute('fill', '#6b7280');
-          lbl.textContent = data.customLabel;
-          svg.appendChild(lbl);
-        }
+        if (data.customLabel) addSvgWellText(svg, svgNS, data.customLabel, xPos, cy, portR * 2 - 3, cond ? cond.color : '#ffffff');
       });
     });
   }
@@ -1488,6 +1475,7 @@ function rasterizeSvgWithLegend(svg, width, height) {
   const canvasWidth = Math.max(width, legendPadX + legendLayout.totalWidth + legendPadX);
   const canvasHeight = height + legendBlockHeight;
 
+  svg.setAttribute('font-family', 'Helvetica, Arial, sans-serif');
   const serializer = new XMLSerializer();
   const svgStr = serializer.serializeToString(svg);
   const canvas = document.createElement('canvas');
@@ -1516,15 +1504,235 @@ function rasterizeSvgWithLegend(svg, width, height) {
   img.src = url;
 }
 
-document.getElementById('formatSubtitle').textContent = FORMATS[currentFormat].subtitle;
 document.getElementById('formatHint').textContent = FORMATS[currentFormat].hint;
-document.getElementById('experimentDate').value = new Date().toISOString().slice(0, 10);
+buildExpTables();
+buildExpTables('analysisTables', ANALYSIS_TABLES);
 
 renderFormatSelect();
 renderLegend();
 renderPlate();
-renderBulkPanel();
-renderGroupPanel();
+
+/* ---------- Saving: autosave, history, files ---------- */
+const STORE_KEY = 'plateDesigner.current.v1', HIST_KEY = 'plateDesigner.history.v1', HIST_MAX = 30;
+let storageOK = true;
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { storageOK = false; return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { storageOK = false; return false; } }
+const TAB_KEY = 'plateDesigner.tab.v1';   // per-tab copy, so several tabs don't overwrite each other on reload
+function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+const asStr = v => (typeof v === 'string' ? v : '');
+function cleanMap(o) {
+  const out = {};
+  if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (typeof o[k] === 'string' && o[k]) out[k] = o[k]; });
+  return out;
+}
+function readTablesState(hostId, defs) {
+  const out = {};
+  defs.forEach(def => {
+    const t = document.querySelector('#' + hostId + ' table[data-key="' + def.key + '"]');
+    if (!t) return;
+    out[def.key] = [...t.tBodies[0].rows].map(tr => [...tr.querySelectorAll('textarea')].map(x => x.value));
+  });
+  return out;
+}
+function getState() {
+  return JSON.parse(JSON.stringify({
+    app: 'plateDesigner', version: 1, savedAt: new Date().toISOString(),
+    plateName: document.getElementById('plateName').value,
+    format: currentFormat,
+    conditions: conditions.map(c => ({ id: c.id, label: c.label, color: c.color })),
+    nextConditionNum,
+    wells: wellDataStore, colLabels: colLabelStore, rowLabels: rowLabelStore,
+    tables: readTablesState('expTables', EXP_TABLES),
+    analysis: readTablesState('analysisTables', ANALYSIS_TABLES),
+  }));
+}
+function applyState(st) {
+  if (!st || typeof st !== 'object' || st.app !== 'plateDesigner') throw new Error('This is not a Plate designer file.');
+  document.getElementById('plateName').value = asStr(st.plateName) || 'Untitled layout';
+  conditions = (Array.isArray(st.conditions) ? st.conditions : [])
+    .filter(c => c && typeof c.id === 'string')
+    .map(c => ({ id: c.id, label: asStr(c.label), color: /^#[0-9a-f]{3,8}$/i.test(c.color) ? c.color : '#cccccc' }));
+  activeConditionId = null;
+  let maxNum = 0;
+  conditions.forEach(c => { const m = c.id.match(/^c(\d+)$/); if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10)); });
+  nextConditionNum = Math.max(Number.isFinite(st.nextConditionNum) ? st.nextConditionNum : 1, maxNum + 1, 1);
+  Object.values(FORMATS).forEach(fmt => {
+    const src = (st.wells && st.wells[fmt.key]) || {};
+    wellDataStore[fmt.key] = {};
+    fmt.wellIds.forEach(id => {
+      const w = src[id] || {};
+      wellDataStore[fmt.key][id] = {
+        conditionId: conditions.some(c => c.id === w.conditionId) ? w.conditionId : null,
+        customLabel: asStr(w.customLabel),
+      };
+    });
+    if (fmt.type === 'grid') {
+      colLabelStore[fmt.key] = cleanMap(st.colLabels && st.colLabels[fmt.key]);
+      rowLabelStore[fmt.key] = cleanMap(st.rowLabels && st.rowLabels[fmt.key]);
+    }
+  });
+  buildExpTables('expTables', EXP_TABLES, st.tables || {});
+  buildExpTables('analysisTables', ANALYSIS_TABLES, st.analysis || {});
+  const fk = FORMATS[st.format] ? st.format : 'greiner96';
+  document.getElementById('formatSelect').value = fk;
+  renderLegend();
+  switchFormat(fk);
+}
+// Comparable form of a state (ignores save time and the automatic "today" date)
+function normState(st) {
+  const c = JSON.parse(JSON.stringify(st));
+  delete c.savedAt;
+  try {
+    const r = c.tables.cell[0];
+    if (/^\d{4}-\d\d-\d\d$/.test(r[1])) r[1] = '';
+  } catch (e) {}
+  return JSON.stringify(c);
+}
+let BLANK_SIG = '';
+function isBlank(st) { return normState(st) === BLANK_SIG; }
+
+function loadHist() {
+  try { const a = JSON.parse(lsGet(HIST_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function saveHist(a) {
+  while (a.length > HIST_MAX) a.pop();
+  while (a.length && !lsSet(HIST_KEY, JSON.stringify(a))) a.pop();   // storage full: drop the oldest
+  if (!a.length) lsSet(HIST_KEY, '[]');
+}
+// Put the given (or current) experiment into History, unless it is empty or identical to the newest entry
+function archiveState(st) {
+  st = st || getState();
+  if (isBlank(st)) return false;
+  const h = loadHist();
+  if (h[0] && normState(h[0].state) === normState(st)) return false;
+  h.unshift({ id: String(Date.now()) + Math.random().toString(36).slice(2, 6), savedAt: st.savedAt, state: st });
+  saveHist(h);
+  return true;
+}
+function doAutosave() {
+  const json = JSON.stringify(getState());
+  ssSet(TAB_KEY, json);
+  const ok = lsSet(STORE_KEY, json);
+  const el = document.getElementById('saveStatus');
+  if (!el) return;
+  el.textContent = ok ? 'Autosaved ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                      : 'Autosave unavailable – use Save file';
+}
+let saveTimer = null;
+function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(doAutosave, 500); }
+['input', 'click', 'change', 'mouseup', 'keyup'].forEach(ev => document.addEventListener(ev, scheduleSave, true));
+window.addEventListener('beforeunload', doAutosave);
+
+function stateLabel(st) {
+  const cl = (st.tables && st.tables.cell && st.tables.cell[0] && st.tables.cell[0][0]) || '';
+  const when = new Date(st.savedAt);
+  const t = isNaN(when) ? '' : when.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  return { name: st.plateName || 'Untitled layout', sub: [cl, t].filter(Boolean).join(' · ') };
+}
+function loadExperiment(st) {
+  archiveState();            // keep what is open now
+  applyState(st);
+  doAutosave();
+}
+// "New experiment" opens the page in a fresh tab; this tab keeps its own experiment
+function openNewExperimentTab() {
+  doAutosave();   // make sure the experiment in this tab is stored first
+  window.open(location.href.split('#')[0] + '#new', '_blank', 'noopener');
+}
+function safeFileName(n) { return (n || 'experiment').replace(/[\\/:*?"<>|]/g, '-').trim() || 'experiment'; }
+
+const historyPanel = document.getElementById('historyPanel');
+function renderHistoryPanel() {
+  historyPanel.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'hist-head';
+  const title = document.createElement('span');
+  title.className = 'hist-title'; title.textContent = 'History (this browser)';
+  const snap = document.createElement('button');
+  snap.className = 'small-btn'; snap.type = 'button'; snap.textContent = 'Save snapshot now';
+  snap.addEventListener('click', () => { archiveState(); renderHistoryPanel(); });
+  head.appendChild(title); head.appendChild(snap);
+  historyPanel.appendChild(head);
+  const list = loadHist();
+  if (!list.length) {
+    const e = document.createElement('div');
+    e.className = 'hint';
+    e.textContent = 'No earlier experiments yet. One is added automatically when you reopen the page, start a new experiment or save a file.';
+    historyPanel.appendChild(e);
+    return;
+  }
+  list.forEach(item => {
+    const lab = stateLabel(item.state);
+    const row = document.createElement('div');
+    row.className = 'hist-item';
+    row.title = 'Open this experiment';
+    const main = document.createElement('div');
+    main.className = 'hist-main';
+    const n = document.createElement('div'); n.className = 'hist-name'; n.textContent = lab.name;
+    const sub = document.createElement('div'); sub.className = 'hist-sub'; sub.textContent = lab.sub;
+    main.appendChild(n); main.appendChild(sub);
+    const del = makeClearBtn('Remove from history', (e) => {
+      e.stopPropagation();
+      saveHist(loadHist().filter(x => x.id !== item.id));
+      renderHistoryPanel();
+    });
+    row.appendChild(main); row.appendChild(del);
+    row.addEventListener('click', () => { historyPanel.hidden = true; loadExperiment(item.state); });
+    historyPanel.appendChild(row);
+  });
+}
+document.getElementById('historyBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (historyPanel.hidden) { renderHistoryPanel(); historyPanel.hidden = false; } else historyPanel.hidden = true;
+});
+document.addEventListener('click', (e) => { if (!historyPanel.hidden && !historyPanel.contains(e.target)) historyPanel.hidden = true; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') historyPanel.hidden = true; });
+
+document.getElementById('newBtn').addEventListener('click', openNewExperimentTab);
+document.getElementById('saveFileBtn').addEventListener('click', () => {
+  const st = getState();
+  archiveState(st);
+  const blob = new Blob([JSON.stringify(st, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = safeFileName(st.plateName) + '.json';
+  a.click();
+});
+document.getElementById('openFileBtn').addEventListener('click', () => document.getElementById('openFileInput').click());
+document.getElementById('openFileInput').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try { loadExperiment(JSON.parse(String(reader.result))); }
+    catch (err) { alert('Could not open this file: ' + err.message); }
+  };
+  reader.readAsText(f);
+});
+
+// On load: remember what a blank experiment looks like, then restore the last session
+BLANK_SIG = normState(getState());
+(function restoreLastSession() {
+  const isNewTab = location.hash === '#new';
+  if (isNewTab) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+  const tabRaw = ssGet(TAB_KEY);
+  try {
+    if (tabRaw) {                                   // reload of this tab: restore this tab's own experiment
+      const st = JSON.parse(tabRaw);
+      if (st && st.app === 'plateDesigner') applyState(st);
+      return;
+    }
+    const raw = lsGet(STORE_KEY);
+    if (!raw) return;
+    const st = JSON.parse(raw);
+    if (!st || st.app !== 'plateDesigner') return;
+    archiveState(st);                               // the previous session becomes a History entry
+    if (!isNewTab) applyState(st);                  // a "New experiment" tab starts blank instead
+  } catch (e) { /* ignore a damaged autosave */ }
+})();
+doAutosave();
 </script>
 
 </body>
